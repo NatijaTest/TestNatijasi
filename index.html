@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Sinf Jurnali</title>
+    <style>
+        body { background: #050505; color: #fff; font-family: sans-serif; padding: 10px; }
+        .card { background: #121214; border: 1px solid #444; padding: 10px; margin-bottom: 20px; overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; min-width: 700px; }
+        th, td { border: 1px solid #555; padding: 8px; text-align: center; }
+        input { width: 40px; background: #000; color: #fff; border: 1px solid #777; text-align: center; }
+        .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 15px; }
+        button { padding: 8px 12px; border-radius: 4px; border: none; cursor: pointer; background: #333; color: #fff; font-weight: bold; }
+        .reset-btn { background: #b91c1c; font-size: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="controls" class="controls" style="display:none;">
+    <button onclick="toggleEraser()" id="eraserBtn">O'chirgich: O'CHIQ</button>
+    <button onclick="stopAll()">STOP</button>
+</div>
+
+<div class="card">
+    <h3>Sinf Ishi</h3>
+    <table id="tableS"><thead><tr id="headS"></tr></thead><tbody id="bodyS"></tbody></table>
+</div>
+<div class="card">
+    <h3>Uy Ishi</h3>
+    <table id="tableU"><thead><tr id="headU"></tr></thead><tbody id="bodyU"></tbody></table>
+</div>
+
+<script>
+    const students = ["Xotam", "Imron", "Mehribonu", "Durdona", "Shahribonu"];
+    let isTeacher = (new URLSearchParams(window.location.search).get('role') === 'teacher' && prompt("Ustoz kodini kiriting:") === "ustoz2026");
+    let eraserMode = false;
+    let data = JSON.parse(localStorage.getItem('journal')) || { sinf: Array(5).fill(0).map(()=>Array(12).fill("0/30")), uy: Array(5).fill(0).map(()=>Array(12).fill("0/30")) };
+
+    if(isTeacher) document.getElementById('controls').style.display = 'flex';
+
+    function render() {
+        ['S', 'U'].forEach(type => {
+            const body = document.getElementById('body'+type);
+            body.innerHTML = "";
+            students.forEach((name, s) => {
+                let row = `<tr><td>${name}</td>`;
+                for(let d=0; d<12; d++) {
+                    let val = (type === 'S' ? data.sinf[s][d] : data.uy[s][d]);
+                    row += `<td onclick="clearCell('${type}', ${s}, ${d})">${isTeacher ? `<input value="${val}" onchange="save('${type}', ${s}, ${d}, this.value)">` : val}</td>`;
+                }
+                // Almashtirish (Reset) knopkasi
+                if(isTeacher) {
+                    row += `<td><button class="reset-btn" onclick="resetRow('${type}', ${s})">Tozalash</button></td>`;
+                }
+                body.innerHTML += row + '</tr>';
+            });
+        });
+    }
+
+    // Butun qatorni 0/30 qilish
+    function resetRow(type, s) {
+        if(confirm(students[s] + " ning barcha baholarini tozalaysizmi?")) {
+            for(let d=0; d<12; d++) {
+                if(type === 'S') data.sinf[s][d] = "0/30"; else data.uy[s][d] = "0/30";
+            }
+            localStorage.setItem('journal', JSON.stringify(data));
+            render();
+        }
+    }
+
+    function save(type, s, d, val) {
+        if(type === 'S') data.sinf[s][d] = val; else data.uy[s][d] = val;
+        localStorage.setItem('journal', JSON.stringify(data));
+    }
+
+    function clearCell(type, s, d) {
+        if(isTeacher && eraserMode) {
+            save(type, s, d, "0/30");
+            render();
+        }
+    }
+
+    function toggleEraser() {
+        eraserMode = !eraserMode;
+        document.getElementById('eraserBtn').innerText = eraserMode ? "O'chirgich: YOQIQ" : "O'chirgich: O'CHIQ";
+    }
+
+    function stopAll() { window.location.href = window.location.pathname; }
+
+    // Sarlavha
+    let headHtml = "<th>Ism</th>" + Array.from({length:12}, (_,i) => `<th>${i+1}</th>`).join('');
+    if(isTeacher) headHtml += "<th>Amal</th>";
+    document.getElementById('headS').innerHTML = document.getElementById('headU').innerHTML = headHtml;
+    
+    render();
+</script>
+</body>
+</html>
